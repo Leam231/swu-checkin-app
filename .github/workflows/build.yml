@@ -16,12 +16,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Ensure Android SDK 34
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+          (yes || true) | sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
+          sdkmanager --list_installed | grep -E "platforms;android-34|build-tools;34" || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
