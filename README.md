@@ -14,6 +14,10 @@
 - 后台 WorkManager 约 15 分钟拉一次状态，完成或失败时发通知（Android 13+ 需允许通知）
 - 设置：数据源 URL（仅 https）、账号名（多账号时选一个）、后台通知开关
 
+## 界面预览
+
+![App 界面预览](docs/app-preview.png)
+
 ## 下载安装
 
 到本仓库的 [Releases](../../releases) 下载 `app-debug.apk`，传到手机安装（需要允许「安装未知应用」）。

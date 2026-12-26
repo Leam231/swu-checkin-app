@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>西大查寝 App 界面预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #E5E7EB; }
+  body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .phone {
+    width: 390px; min-height: 844px; background: #F3F6FB; overflow: hidden;
+    padding: 16px 16px 28px;
+  }
+  .header { display: flex; align-items: center; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px; background: #2563EB; color: #fff;
+    font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .htext { margin-left: 12px; flex: 1; }
+  .htext .t { font-size: 20px; font-weight: 700; color: #111827; line-height: 1.25; }
+  .htext .s { font-size: 12px; color: #6B7280; margin-top: 2px; }
+  .gear { font-size: 13px; color: #2563EB; font-weight: 700; padding: 8px 4px 8px 10px; }
+  .card {
+    background: #fff; border-radius: 16px; padding: 16px; margin-top: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .10);
+  }
+  .hero { display: flex; align-items: center; margin-top: 12px; }
+  .icon {
+    width: 48px; height: 48px; border-radius: 24px; background: #DBEAFE; color: #2563EB;
+    font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .heroText { margin-left: 12px; }
+  .heroText .st { font-size: 22px; font-weight: 700; color: #2563EB; line-height: 1.25; }
+  .heroText .msg { font-size: 13px; color: #6B7280; margin-top: 2px; }
+  .row { display: flex; margin-top: 12px; }
+  .row.tight { margin-top: 8px; }
+  .tile {
+    flex: 1; background: #F5F7FB; border-radius: 12px; padding: 10px 12px; margin-right: 8px;
+  }
+  .tile.full { margin-right: 0; }
+  .tile .k { font-size: 12px; color: #6B7280; }
+  .tile .v { font-size: 15px; font-weight: 700; color: #111827; margin-top: 3px; line-height: 1.35; word-break: break-word; }
+  .btns { display: flex; margin-top: 12px; }
+  .btn {
+    flex: 1; height: 46px; border-radius: 12px; font-size: 14px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn.primary { background: #2563EB; color: #fff; margin-right: 8px; }
+  .btn.ghost { background: #fff; color: #111827; border: 1px solid #E5E7EB; }
+  .histHead { display: flex; align-items: center; }
+  .histHead .h { flex: 1; font-size: 14px; font-weight: 700; color: #374151; }
+  .histHead .n { font-size: 12px; color: #9CA3AF; }
+  .histBox { margin-top: 6px; }
+  .hrow { display: flex; align-items: center; padding: 8px 0; }
+  .badge {
+    font-size: 12px; font-weight: 700; border-radius: 8px; padding: 3px 8px; white-space: nowrap;
+  }
+  .badge.ok { background: #DBEAFE; color: #2563EB; }
+  .badge.none { background: #E5E7EB; color: #6B7280; }
+  .hcol { margin-left: 10px; }
+  .hcol .m { font-size: 14px; font-weight: 700; color: #111827; }
+  .hcol .tm { font-size: 12px; color: #6B7280; margin-top: 1px; }
+  .foot { text-align: center; font-size: 11px; color: #9CA3AF; margin-top: 14px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="header">
+    <div class="logo">SWU</div>
+    <div class="htext">
+      <div class="t">西南大学查寝打卡</div>
+      <div class="s">手机状态看板 · 每 30 秒刷新</div>
+    </div>
+    <div class="gear">设置</div>
+  </div>
+
+  <div class="card hero">
+    <div class="icon">✓</div>
+    <div class="heroText">
+      <div class="st">已签到</div>
+      <div class="msg">已签到</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="tile"><div class="k">任务发布</div><div class="v">已发布</div></div>
+    <div class="tile"><div class="k">今日完成</div><div class="v">是</div></div>
+  </div>
+
+  <div class="row tight">
+    <div class="tile"><div class="k">最近检查</div><div class="v">2026-12-26 21:39:23</div></div>
+    <div class="tile"><div class="k">今日尝试次数</div><div class="v">2 次</div></div>
+  </div>
+
+  <div class="row tight">
+    <div class="tile full"><div class="k">23:00 邮件提醒</div><div class="v">无需发送</div></div>
+  </div>
+
+  <div class="btns">
+    <div class="btn primary">打开手机看板</div>
+    <div class="btn ghost">刷新状态</div>
+  </div>
+
+  <div class="card">
+    <div class="histHead"><div class="h">运行记录</div><div class="n">最近 10 条</div></div>
+    <div class="histBox">
+      <div class="hrow">
+        <div class="badge ok">已签到</div>
+        <div class="hcol"><div class="m">已签到</div><div class="tm">2026-12-26 21:39:23</div></div>
+      </div>
+      <div class="hrow">
+        <div class="badge none">任务未发布</div>
+        <div class="hcol"><div class="m">今日无签到记录</div><div class="tm">2026-12-26 00:25:37</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">数据源：GitHub 公共仓库 swu-checkin-status/status.json<br>每 30 秒自动刷新 · 只展示脱敏信息</div>
+</div>
+</body>
+</html>
