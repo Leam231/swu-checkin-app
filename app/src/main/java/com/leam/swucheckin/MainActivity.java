@@ -19,33 +19,25 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
-import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
-/** 西大查寝：手机端状态看板（前台 30 秒刷新 + 后台 WorkManager 通知）。 */
+/** 西大查寝：手机端状态看板（前台 30 秒刷新 + 每天 23:00 本地结果通知，可在界面开关）。 */
 public class MainActivity extends Activity {
 
     public static final String PREFS = "app";
-    private static final TimeZone BJ = TimeZone.getTimeZone("GMT+8");
+    public static final String PREF_REMIND = "remind";
 
     private SharedPreferences prefs;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -58,16 +50,20 @@ public class MainActivity extends Activity {
         }
     };
 
-    private TextView tvStatus, tvMsg, tvIcon, tvPublished, tvDone, tvLast, tvAttempts, tvRemind;
+    private TextView tvStatus, tvMsg, tvIcon, tvPublished, tvDone, tvLast, tvAttempts;
     private LinearLayout historyBox;
+    private SwitchView switchRemind;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         setContentView(buildUi());
-        askNotificationPermission();
-        scheduleWork();
+        if (prefs.getBoolean(PREF_REMIND, true)) {
+            askNotificationPermission();
+            ReminderScheduler.scheduleNext(this);
+        }
+        cancelLegacyWork();
     }
 
     @Override
@@ -148,18 +144,6 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    private TextView addFullTile(LinearLayout parent, String key, int top) {
-        LinearLayout tile = new LinearLayout(this);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setBackground(roundBg(0xFFF5F7FB, 12));
-        tile.setPadding(dp(12), dp(10), dp(12), dp(10));
-        tile.addView(text(key, 12, 0xFF6B7280, false));
-        TextView v = text("—", 15, 0xFF111827, true);
-        tile.addView(v);
-        parent.addView(tile, margin(top, 0));
-        return v;
-    }
-
     private View buildUi() {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(0xFFF3F6FB);
@@ -228,7 +212,34 @@ public class MainActivity extends Activity {
         tvAttempts = addTile(row2, "今日尝试次数", 1);
         root.addView(row2, margin(8, 0));
 
-        tvRemind = addFullTile(root, "23:00 邮件提醒", 8);
+        // 23:00 打卡结果提醒开关（iOS 风格滑动开关）
+        LinearLayout remindCard = card();
+        LinearLayout remindRow = new LinearLayout(this);
+        remindRow.setOrientation(LinearLayout.HORIZONTAL);
+        remindRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout remindText = new LinearLayout(this);
+        remindText.setOrientation(LinearLayout.VERTICAL);
+        remindText.addView(text("23:00 打卡结果提醒", 15, 0xFF111827, true));
+        remindText.addView(text("晚上 11 点通知今天是否签到成功", 12, 0xFF6B7280, false));
+        remindRow.addView(remindText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        switchRemind = new SwitchView(this);
+        switchRemind.setContentDescription("23:00 打卡结果提醒");
+        switchRemind.setChecked(prefs.getBoolean(PREF_REMIND, true));
+        switchRemind.setOnChangeListener(checked -> {
+            prefs.edit().putBoolean(PREF_REMIND, checked).apply();
+            if (checked) {
+                askNotificationPermission();
+                ReminderScheduler.scheduleNext(this);
+            } else {
+                ReminderScheduler.cancel(this);
+            }
+        });
+        remindRow.addView(switchRemind);
+
+        remindCard.addView(remindRow);
+        root.addView(remindCard, margin(12, 0));
 
         // 按钮
         LinearLayout btns = new LinearLayout(this);
@@ -337,21 +348,6 @@ public class MainActivity extends Activity {
         tvLast.setText(TextUtils.isEmpty(last) ? "—" : last);
         tvAttempts.setText(o.optInt("attempts_today", 0) + " 次");
 
-        SimpleDateFormat dayF = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        dayF.setTimeZone(BJ);
-        String today = dayF.format(new Date());
-        boolean sameDay = today.equals(o.optString("date", ""));
-        boolean doneToday = sameDay && (done || StatusUtil.isDone(code));
-        boolean sent = sameDay && today.equals(o.optString("reminder_sent", ""));
-        int hour = Calendar.getInstance(BJ).get(Calendar.HOUR_OF_DAY);
-
-        String remind;
-        if (sent) remind = "已发送";
-        else if (doneToday) remind = "无需发送";
-        else if (!sameDay) remind = "—";
-        else remind = hour >= 23 ? "待发送" : "23:00 检查";
-        tvRemind.setText(remind);
-
         historyBox.removeAllViews();
         JSONArray h = o.optJSONArray("history");
         int total = h == null ? 0 : h.length();
@@ -411,12 +407,7 @@ public class MainActivity extends Activity {
         accEd.setText(prefs.getString("account", ""));
         box.addView(accEd);
 
-        CheckBox notifyCb = new CheckBox(this);
-        notifyCb.setText("后台通知（约 15 分钟检查一次最新状态）");
-        notifyCb.setTextSize(13);
-        notifyCb.setChecked(prefs.getBoolean("notify", true));
-        notifyCb.setPadding(0, dp(10), 0, 0);
-        box.addView(notifyCb);
+        box.addView(text("23:00 打卡结果提醒可在主界面右侧开关中开启或关闭", 12, 0xFF6B7280, false));
 
         new AlertDialog.Builder(this)
                 .setTitle("设置")
@@ -427,7 +418,6 @@ public class MainActivity extends Activity {
                     prefs.edit()
                             .putString("url", url)
                             .putString("account", accEd.getText().toString().trim())
-                            .putBoolean("notify", notifyCb.isChecked())
                             .apply();
                     refresh();
                 })
@@ -444,10 +434,19 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void scheduleWork() {
-        PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(PollWorker.class, 15, TimeUnit.MINUTES)
-                .setInitialDelay(1, TimeUnit.MINUTES)
-                .build();
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork("poll-status", ExistingPeriodicWorkPolicy.KEEP, req);
+    private void cancelLegacyWork() {
+        try {
+            WorkManager.getInstance(this).cancelUniqueWork("poll-status");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 100
+                && (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED)) {
+            Toast.makeText(this, "未授予通知权限，23:00 提醒将无法显示", Toast.LENGTH_LONG).show();
+        }
     }
 }
