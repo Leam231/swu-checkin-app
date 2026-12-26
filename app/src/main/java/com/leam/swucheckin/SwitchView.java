@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
@@ -27,6 +28,7 @@ public class SwitchView extends View {
     private float downX;
     private boolean wasChecked;
     private boolean dragging;
+    private boolean pressed;
     private ValueAnimator animator;
     private OnChangeListener listener;
 
@@ -91,6 +93,7 @@ public class SwitchView extends View {
         canvas.drawRoundRect(0, 0, w, h, radius, radius, track);
 
         float thumbR = radius - dp(2);
+        if (pressed) thumbR *= 0.9f;          // 按住时圆点略微缩小，松手回弹
         float cx = radius + (w - 2 * radius) * pos;
         canvas.drawCircle(cx, radius, thumbR, thumb);
     }
@@ -111,6 +114,9 @@ public class SwitchView extends View {
                 downX = event.getX();
                 wasChecked = checked;
                 dragging = false;
+                pressed = true;
+                invalidate();
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
@@ -126,13 +132,16 @@ public class SwitchView extends View {
             }
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
+                pressed = false;
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                 if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
                     setChecked(wasChecked, true);
                     return true;
                 }
                 boolean value = dragging ? pos >= 0.5f : !checked;
+                boolean changed = value != checked;
                 setChecked(value, true);
+                if (changed) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 performClick();
                 return true;
             }

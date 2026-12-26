@@ -6,9 +6,11 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -16,6 +18,8 @@ import android.os.Looper;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -130,6 +134,28 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    /** 给按钮加上按压缩放、水波纹和轻微振动反馈。 */
+    private void pressFeedback(View v, int rippleColor, int radiusDp) {
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(rippleColor), null, roundBg(0xFFFFFFFF, radiusDp));
+        v.setForeground(ripple);
+        v.setOnTouchListener((view, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    view.animate().cancel();
+                    view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(70).start();
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    view.animate().cancel();
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    break;
+            }
+            return false;
+        });
+    }
+
     private TextView addTile(LinearLayout row, String key, int weight) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
@@ -172,8 +198,10 @@ public class MainActivity extends Activity {
         header.addView(ht, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView gear = text("设置", 13, 0xFF2563EB, true);
-        gear.setPadding(dp(10), dp(8), dp(4), dp(8));
+        gear.setPadding(dp(10), dp(8), dp(10), dp(8));
+        gear.setBackground(roundBg(0x00FFFFFF, 8));
         gear.setOnClickListener(v -> showSettings());
+        pressFeedback(gear, 0x1F2563EB, 8);
         header.addView(gear);
         root.addView(header);
 
@@ -252,6 +280,7 @@ public class MainActivity extends Activity {
         open.setTextSize(14);
         open.setBackground(roundBg(0xFF2563EB, 12));
         open.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(StatusUtil.DASHBOARD_URL))));
+        pressFeedback(open, 0x4DFFFFFF, 12);
 
         Button refresh = new Button(this);
         refresh.setText("刷新状态");
@@ -260,6 +289,7 @@ public class MainActivity extends Activity {
         refresh.setTextSize(14);
         refresh.setBackground(strokeBg(Color.WHITE, 0xFFE5E7EB, 12));
         refresh.setOnClickListener(v -> refresh());
+        pressFeedback(refresh, 0x1F111827, 12);
 
         LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, dp(46), 1f);
         b1.setMargins(0, 0, dp(8), 0);
@@ -409,7 +439,7 @@ public class MainActivity extends Activity {
 
         box.addView(text("23:00 打卡结果提醒可在主界面右侧开关中开启或关闭", 12, 0xFF6B7280, false));
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("设置")
                 .setView(box)
                 .setPositiveButton("保存", (d, w) -> {
@@ -422,7 +452,14 @@ public class MainActivity extends Activity {
                     refresh();
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        dialog.setOnShowListener(d -> {
+            Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (save != null) pressFeedback(save, 0x1F111827, 8);
+            if (cancel != null) pressFeedback(cancel, 0x1F111827, 8);
+        });
+        dialog.show();
     }
 
     // ------------------------------------------------------------ system
